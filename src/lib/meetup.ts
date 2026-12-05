@@ -22,11 +22,6 @@ const EVENT_RATINGS =
   /"eventRatings":\{[^{}]*?"average":([\d.]+),"total":(\d+)/;
 const PAST_EVENT_COUNT =
   /PAST[\s\S]{0,300}?"GroupEventConnection","totalCount":(\d+)/;
-const UPCOMING_EVENT_REF =
-  /\\"ACTIVE\\"[^)]{0,120}?\)":\{"__typename":"GroupEventConnection","totalCount":(\d+),"edges":\[(?:\{"__typename":"EventEdge","node":\{"__ref":"(Event:\d+)"\})?/;
-const JSON_STRING = '"((?:[^"\\\\]|\\\\.)*)"';
-const EVENT_RECORD_MAX_LENGTH = 20000;
-
 export function parseMeetupStats(html: string): MeetupStats | null {
   const members = MEMBER_COUNT.exec(html);
   const ratings = EVENT_RATINGS.exec(html);
@@ -54,32 +49,77 @@ export function parseMeetupStats(html: string): MeetupStats | null {
   return sane ? stats : null;
 }
 
-function decodeJsonString(raw: string): string | null {
+type MeetupRecord = {
+  __typename?: string;
+  eventUrl?: string;
+  title?: string;
+  status?: string;
+  dateTime?: string;
+  endTime?: string;
+};
+
+// Read the group's event connection so recommendations for other groups never appear.
+function listedEvents(html: string, status: "ACTIVE" | "PAST") {
+  const script =
+    /<script[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  if (!script) return [];
   try {
-    return JSON.parse(`"${raw}"`);
+    const records = JSON.parse(script[1]).props.pageProps.__APOLLO_STATE__;
+    const group = Object.values(records).find(
+      (value): value is Record<string, unknown> =>
+        !!value &&
+        typeof value === "object" &&
+        "__typename" in value &&
+        value.__typename === "Group",
+    );
+    const events: (MeetupEvent & { endTime: string })[] = [];
+    for (const [key, connection] of Object.entries(group ?? {})) {
+      if (!key.startsWith("events(") || !key.includes(`"${status}"`)) continue;
+      const edges = (connection as { edges?: { node?: { __ref?: string } }[] })
+        ?.edges;
+      for (const edge of edges ?? []) {
+        const record: MeetupRecord | undefined =
+          records[edge.node?.__ref ?? ""];
+        if (
+          record?.status !== status ||
+          !record.title ||
+          !record.dateTime ||
+          !record.eventUrl?.startsWith("https://www.meetup.com/")
+        )
+          continue;
+        events.push({
+          title: record.title,
+          url: record.eventUrl,
+          dateTime: record.dateTime,
+          endTime: record.endTime ?? record.dateTime,
+        });
+      }
+    }
+    return events;
   } catch {
-    return null;
+    return [];
   }
 }
 
-export function parseNextEvent(html: string): MeetupEvent | null {
-  const ref = UPCOMING_EVENT_REF.exec(html);
-  if (!ref || !ref[2] || Number(ref[1]) < 1) return null;
+export function parseNextEvent(
+  html: string,
+  now = Date.now(),
+): MeetupEvent | null {
+  const next = listedEvents(html, "ACTIVE")
+    .filter((event) => Date.parse(event.dateTime) > now)
+    .sort((a, b) => Date.parse(a.dateTime) - Date.parse(b.dateTime))[0];
+  return next
+    ? { title: next.title, url: next.url, dateTime: next.dateTime }
+    : null;
+}
 
-  const start = html.indexOf(`"${ref[2]}":{`);
-  if (start < 0) return null;
-  const record = html.slice(start, start + EVENT_RECORD_MAX_LENGTH);
-
-  const title = new RegExp(`"title":${JSON_STRING}`).exec(record);
-  const url = new RegExp(`"eventUrl":${JSON_STRING}`).exec(record);
-  const dateTime = /"dateTime":"([^"]+)"/.exec(record);
-  if (!title || !url || !dateTime) return null;
-
-  const decodedTitle = decodeJsonString(title[1]);
-  const decodedUrl = decodeJsonString(url[1]);
-  if (!decodedTitle || !decodedUrl) return null;
-
-  return { title: decodedTitle, dateTime: dateTime[1], url: decodedUrl };
+export async function getPastMeetupEvents(chapter: Chapter) {
+  const html = await fetchGroupPage(`${chapter.meetupUrl}events/?type=past`);
+  return html
+    ? listedEvents(html, "PAST").filter(
+        (event) => Date.parse(event.endTime) <= Date.now(),
+      )
+    : [];
 }
 
 async function fetchGroupPage(url: string): Promise<string | null> {
