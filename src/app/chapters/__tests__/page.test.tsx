@@ -52,17 +52,20 @@ describe("chapter page", () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-01T00:00:00Z"));
     fetchMock.mockReset();
     fetchMock.mockImplementation(serveMeetup(stGeorgeFixture));
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it("revalidates chapter pages hourly", () => {
-    expect(revalidate).toBe(3600);
+  it("selects the upcoming event at request time", () => {
+    expect(revalidate).toBe(0);
   });
 
   it("generateStaticParams returns all registry slugs", async () => {

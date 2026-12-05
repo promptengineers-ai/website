@@ -1,3 +1,4 @@
+import { eventForListing, eventPath } from "@/config/chapter-events";
 import { FaCalendarAlt, FaMapMarkerAlt, FaUsers } from "react-icons/fa";
 import { formatEventDateTime, formatMemberCount } from "@/lib/meetup";
 import type { ChapterSnapshot } from "@/types";
@@ -8,6 +9,7 @@ type ChapterCardProps = {
 
 export default function ChapterCard({ snapshot }: ChapterCardProps) {
   const { chapter, stats, nextEvent } = snapshot;
+  const eventPage = eventForListing(chapter.slug, nextEvent);
   const launching = chapter.status === "launching";
 
   return (
@@ -62,8 +64,8 @@ export default function ChapterCard({ snapshot }: ChapterCardProps) {
               </p>
             )}
             <a
-              href={nextEvent.url}
-              target="_blank"
+              href={eventPage ? eventPath(eventPage) : nextEvent.url}
+              target={eventPage ? undefined : "_blank"}
               rel="noopener noreferrer"
               className="mt-2 block font-medium text-white hover:underline"
             >

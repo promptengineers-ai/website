@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import TopNavBar from "@/components/nav/TopNavBar";
 import DecemberBuildNight from "@/components/chapters/DecemberBuildNight";
 import ChapterCard from "@/components/chapters/ChapterCard";
+import { eventForListing, eventPath } from "@/config/chapter-events";
 import { CHAPTERS, CHAPTER_SLUGS, getChapter } from "@/config/chapters";
 import type { Chapter } from "@/config/chapters";
 import { formatEventDay, getChapterSnapshot } from "@/lib/meetup";
 import type { ChapterSnapshot } from "@/types";
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 const PRODUCTION_URL = "https://promptengineers.ai/";
 const SLACK_INVITE_URL =
@@ -217,9 +218,8 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   const copy = chapterCopy(chapter);
   const buildNight = chapter.slug === "st-george";
 
-  const decemberDemo =
-    buildNight &&
-    /\/events\/317100731\/?(?:[?#]|$)/.test(snapshot.nextEvent?.url ?? "");
+  const eventPage = eventForListing(chapter.slug, snapshot.nextEvent);
+  const decemberDemo = eventPage?.id === "317100731";
 
   return (
     <>
@@ -261,6 +261,22 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
               <EstablishedActions snapshot={snapshot} />
             )}
 
+            <nav aria-label="Chapter events" className="flex flex-wrap gap-5">
+              {eventPage && (
+                <Link
+                  href={eventPath(eventPage)}
+                  className="font-medium text-blue-400 hover:underline"
+                >
+                  View event page
+                </Link>
+              )}
+              <Link
+                href={`/chapters/${chapter.slug}/events`}
+                className="block font-medium text-blue-400 hover:underline"
+              >
+                Past events
+              </Link>
+            </nav>
             <OtherChapters chapter={chapter} />
           </section>
 

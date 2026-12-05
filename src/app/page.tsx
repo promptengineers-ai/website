@@ -7,7 +7,7 @@ import ChapterOrganizers from "@/components/chapters/ChapterOrganizers";
 import { getChapterSnapshot, getMeetupStats } from "@/lib/meetup";
 import { CHAPTERS } from "@/config/chapters";
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 export default async function Home() {
   const [stats, snapshots] = await Promise.all([
@@ -46,6 +46,13 @@ export default async function Home() {
                   >
                     Visit the {snapshot.chapter.city}, {snapshot.chapter.state}{" "}
                     chapter page
+                  </Link>
+                  <Link
+                    href={`/chapters/${snapshot.chapter.slug}/events`}
+                    aria-label={`Past events in ${snapshot.chapter.city}`}
+                    className="text-sm font-medium text-blue-400 hover:underline"
+                  >
+                    Past events
                   </Link>
                 </div>
               ))}

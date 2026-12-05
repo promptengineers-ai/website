@@ -53,8 +53,8 @@ describe("home page", () => {
     authStatus.current = "unauthenticated";
   });
 
-  it("revalidates hourly instead of rendering per request", () => {
-    expect(revalidate).toBe(3600);
+  it("selects chapter features at request time", () => {
+    expect(revalidate).toBe(0);
   });
 
   it("uses the meetup fallback stats without a network call", async () => {
