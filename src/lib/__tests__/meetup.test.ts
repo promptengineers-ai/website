@@ -15,6 +15,12 @@ import {
   parseNextEvent,
 } from "../meetup";
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-09-01T00:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
 const fixture = readFileSync(
   join(__dirname, "fixtures", "meetup-group.html"),
   "utf-8",
