@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const MEETUP_RSVP = "https://bit.ly/stg-ai-dec15-meetup";
 const linkStyle = "text-blue-400 underline hover:text-blue-300";
 
@@ -13,6 +15,15 @@ export default function DecemberBuildNight() {
             How to Align Agents With Your Objectives
           </a>
         </h2>
+        <Image
+          src="/images/st-george-december-build-night.webp"
+          alt="St. George Prompt Engineers AI Community banner with a blue-eyed robot against red cliffs"
+          width={1600}
+          height={900}
+          sizes="(min-width: 1024px) 37rem, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+          priority
+          className="h-auto w-full rounded-xl"
+        />
         <p>
           Join us for a live Grok Bot demo. We’ll start with one shared prompt
           and show how your goals, priorities, and definition of “done” shape
