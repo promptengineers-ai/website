@@ -96,6 +96,7 @@ describe("chapter page", () => {
       screen.getAllByText(/Atwood Innovation Plaza/).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText(/6–9 PM/)).toBeInTheDocument();
+    expect(screen.queryByText(/Grok Bot/)).not.toBeInTheDocument();
     expect(screen.getByText("Established")).toBeInTheDocument();
     expect(screen.getByText("47 members")).toBeInTheDocument();
     expect(screen.getByText("Event #3")).toBeInTheDocument();
@@ -105,6 +106,30 @@ describe("chapter page", () => {
       "href",
       expect.stringContaining("https://join.slack.com/"),
     );
+  });
+
+  it("features the December Grok Bot demo when its Meetup listing is next", async () => {
+    fetchMock.mockImplementation(
+      serveMeetup(stGeorgeFixture.replaceAll("900000101", "317100731")),
+    );
+    const { container } = await renderChapter("st-george");
+
+    expect(
+      screen.getByRole("link", {
+        name: "How to Align Agents With Your Objectives",
+      }),
+    ).toHaveAttribute("href", "https://bit.ly/stg-ai-dec15-meetup");
+    expect(
+      screen.getByRole("link", { name: /find the event on scale stg/i }),
+    ).toHaveAttribute("href", "https://www.scalestg.com/events");
+    expect(
+      screen.getByRole("link", { name: /prompt engineers ai slack/i }),
+    ).toHaveAttribute("href", "https://bit.ly/stg-ai-slack");
+    expect(screen.getByRole("link", { name: /453 S 600 E/ })).toHaveAttribute(
+      "href",
+      "https://maps.app.goo.gl/N1rQasChkjjhhPpq5",
+    );
+    expect(container.textContent).not.toMatch(/Anyone is welcome to show/);
   });
 
   it("renders the upcoming event date, time window, venue, and RSVP link", async () => {
