@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TopNavBar from "@/components/nav/TopNavBar";
+import DecemberBuildNight from "@/components/chapters/DecemberBuildNight";
 import ChapterCard from "@/components/chapters/ChapterCard";
 import { CHAPTERS, CHAPTER_SLUGS, getChapter } from "@/config/chapters";
 import type { Chapter } from "@/config/chapters";
@@ -216,6 +217,10 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   const copy = chapterCopy(chapter);
   const buildNight = chapter.slug === "st-george";
 
+  const decemberDemo =
+    buildNight &&
+    /\/events\/317100731\/?(?:[?#]|$)/.test(snapshot.nextEvent?.url ?? "");
+
   return (
     <>
       <header>
@@ -236,7 +241,9 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
               </h1>
             </div>
 
-            {buildNight ? (
+            {decemberDemo ? (
+              <DecemberBuildNight />
+            ) : buildNight ? (
               <BuildNightDetails snapshot={snapshot} />
             ) : (
               <p className="text-lg leading-relaxed text-gray-200">
@@ -244,7 +251,11 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
               </p>
             )}
 
-            {buildNight ? (
+            {decemberDemo ? (
+              <Link href="/signup" className="text-blue-400 hover:underline">
+                Create a free account
+              </Link>
+            ) : buildNight ? (
               <BuildNightActions snapshot={snapshot} />
             ) : (
               <EstablishedActions snapshot={snapshot} />
