@@ -7,6 +7,45 @@ import { HACKATHON_REGISTRATIONS_COLLECTION } from "./HackathonRegistration";
 
 export const USERS_COLLECTION = "users";
 
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  name: string;
+  emailVerified: boolean;
+  isAdmin: boolean;
+  createdAt: Date;
+}
+
+export async function listUsersForAdmin(
+  filter: "unverified" | "all" = "unverified",
+): Promise<AdminUserSummary[]> {
+  const db = await getDb();
+  const collection = db.collection(USERS_COLLECTION);
+  const query = filter === "unverified" ? { emailVerified: { $ne: true } } : {};
+
+  const docs = await collection
+    .find(query, {
+      projection: {
+        email: 1,
+        name: 1,
+        emailVerified: 1,
+        isAdmin: 1,
+        createdAt: 1,
+      },
+    })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return docs.map((doc) => ({
+    id: doc._id.toString(),
+    email: doc.email,
+    name: doc.name,
+    emailVerified: Boolean(doc.emailVerified),
+    isAdmin: Boolean(doc.isAdmin),
+    createdAt: new Date(doc.createdAt),
+  }));
+}
+
 export async function createUserIndexes() {
   const db = await getDb();
   const collection = db.collection(USERS_COLLECTION);
