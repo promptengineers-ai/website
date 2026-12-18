@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ApiError, apiClient } from "@/utils/client";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -279,8 +280,15 @@ const HeroSection = ({
                   <p>
                     Check <span className="font-medium">{createdEmail}</span>{" "}
                     for a verification link. If it does not arrive, you can
-                    resend it.
+                    resend it. You can complete your profile now — it will
+                    appear in the member directory once approved.
                   </p>
+                  <Link
+                    href="/profile/edit"
+                    className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2 text-sm font-semibold text-black transition hover:bg-gray-200"
+                  >
+                    Complete your profile
+                  </Link>
                   {resendState === "sent" ? (
                     <p>Verification email sent again.</p>
                   ) : (

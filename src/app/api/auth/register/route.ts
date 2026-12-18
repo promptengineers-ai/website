@@ -8,6 +8,7 @@ import { createProfile } from "@/lib/models/Profile";
 import { hashPassword, validateEmail, validatePassword } from "@/lib/auth";
 import { initializeDatabase } from "@/lib/initDb";
 import { generateVerificationToken, sendVerificationEmail } from "@/lib/email";
+import { setAuthCookie, signAuthToken } from "@/lib/jwt";
 
 export async function POST(request: Request) {
   try {
@@ -70,14 +71,29 @@ export async function POST(request: Request) {
       // User was created — they can resend verification later
     }
 
-    return NextResponse.json(
+    const authToken = signAuthToken({
+      id: user._id,
+      email: user.email,
+      name: user.name,
+    });
+
+    const response = NextResponse.json(
       {
         message:
-          "Account created. Please check your email to verify your address.",
+          "Account created. You can complete your profile now; it will appear in the member directory once your email is verified.",
         requiresVerification: true,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          emailVerified: false,
+        },
       },
       { status: 201 },
     );
+
+    setAuthCookie(response, authToken);
+    return response;
   } catch (error) {
     console.error("Register error:", error);
     return NextResponse.json(

@@ -87,7 +87,7 @@ describe("GET /api/members — email withholding (#29)", () => {
     const project = projection();
     expect(project).not.toHaveProperty("email");
     expect(JSON.stringify(project)).not.toContain("email");
-    expect(JSON.stringify(lastPipeline())).not.toContain("email");
+    expect(JSON.stringify(lastPipeline())).not.toContain("$user.email");
   });
 
   it("omits email when random=true", async () => {
@@ -104,7 +104,8 @@ describe("GET /api/members — email withholding (#29)", () => {
     const pipeline = lastPipeline();
     expect(pipeline.some((s) => "$sample" in s)).toBe(true);
     expect(projection()).not.toHaveProperty("email");
-    expect(JSON.stringify(pipeline)).not.toContain("email");
+    expect(JSON.stringify(projection())).not.toContain("email");
+    expect(JSON.stringify(pipeline)).not.toContain("$user.email");
   });
 });
 
@@ -165,5 +166,16 @@ describe("GET /api/members — chapter filter (#30)", () => {
     expect(res.status).toBe(200);
     expect(matchQuery()).toEqual({ isPublic: true });
     expect(JSON.stringify(lastPipeline())).not.toContain("Dallas");
+  });
+
+  it("excludes unverified users from the public member directory", async () => {
+    setupPaginated([makeMember()]);
+
+    const res = await GET(makeRequest());
+
+    expect(res.status).toBe(200);
+    expect(lastPipeline()).toContainEqual({
+      $match: { "user.emailVerified": true },
+    });
   });
 });

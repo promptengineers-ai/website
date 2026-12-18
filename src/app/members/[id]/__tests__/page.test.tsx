@@ -221,3 +221,58 @@ describe("MemberProfilePage — resume link gating (#37)", () => {
     expect(screen.queryByText("View Resume")).not.toBeInTheDocument();
   });
 });
+
+describe("MemberProfilePage — verification visibility gating", () => {
+  it("hides an unverified member profile from anonymous viewers", async () => {
+    signOut();
+    mockGetProfile.mockResolvedValue(makeProfile({ isPublic: true }) as never);
+    mockGetUser.mockResolvedValue(makeUser({ emailVerified: false }) as never);
+
+    await expect(
+      MemberProfilePage({ params: { id: MEMBER_ID } }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("hides an unverified member profile from other non-admin members", async () => {
+    signIn();
+    mockGetProfile.mockResolvedValue(makeProfile({ isPublic: true }) as never);
+    mockGetUser
+      .mockResolvedValueOnce(makeUser({ emailVerified: false }) as never)
+      .mockResolvedValueOnce(
+        makeUser({ _id: "viewer-id", isAdmin: false }) as never,
+      );
+
+    await expect(
+      MemberProfilePage({ params: { id: MEMBER_ID } }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("allows an admin to preview an unverified member profile", async () => {
+    signIn();
+    mockGetProfile.mockResolvedValue(makeProfile({ isPublic: false }) as never);
+    mockGetUser
+      .mockResolvedValueOnce(makeUser({ emailVerified: false }) as never)
+      .mockResolvedValueOnce(
+        makeUser({ _id: "viewer-id", isAdmin: true }) as never,
+      );
+
+    const ui = await MemberProfilePage({ params: { id: MEMBER_ID } });
+    render(ui);
+
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+  });
+
+  it("allows the unverified owner to preview their own profile", async () => {
+    mockGetAuth.mockReturnValue({
+      user: { id: MEMBER_ID, email: MEMBER_EMAIL, name: "Alice" },
+      payload: {},
+    } as never);
+    mockGetProfile.mockResolvedValue(makeProfile({ isPublic: false }) as never);
+    mockGetUser.mockResolvedValue(makeUser({ emailVerified: false }) as never);
+
+    const ui = await MemberProfilePage({ params: { id: MEMBER_ID } });
+    render(ui);
+
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+  });
+});
