@@ -69,6 +69,8 @@ describe("GET /api/admin/users", () => {
         emailVerified: false,
         isAdmin: false,
         createdAt: new Date("2026-12-17T00:00:00.000Z"),
+        verifiedEmailNotifiedAt: null,
+        profileReminderSentAt: null,
       },
     ];
     mockListUsersForAdmin.mockResolvedValue(users);

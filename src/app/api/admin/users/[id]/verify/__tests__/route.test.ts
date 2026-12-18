@@ -9,6 +9,7 @@ vi.mock("@/lib/models/User", () => ({
   getUserById: vi.fn(),
   updateUserEmailVerified: vi.fn(),
   clearVerificationToken: vi.fn(),
+  setVerifiedEmailNotifiedAt: vi.fn(),
 }));
 
 vi.mock("@/lib/email", () => ({
@@ -21,6 +22,7 @@ import { sendAccountVerifiedEmail } from "@/lib/email";
 import {
   clearVerificationToken,
   getUserById,
+  setVerifiedEmailNotifiedAt,
   updateUserEmailVerified,
 } from "@/lib/models/User";
 
@@ -28,6 +30,7 @@ const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetUserById = vi.mocked(getUserById);
 const mockUpdateUserEmailVerified = vi.mocked(updateUserEmailVerified);
 const mockClearVerificationToken = vi.mocked(clearVerificationToken);
+const mockSetVerifiedEmailNotifiedAt = vi.mocked(setVerifiedEmailNotifiedAt);
 const mockSendAccountVerifiedEmail = vi.mocked(sendAccountVerifiedEmail);
 
 const TARGET_ID = "507f1f77bcf86cd799439011";
@@ -154,9 +157,11 @@ describe("POST /api/admin/users/[id]/verify", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
+    const notifiedAt = new Date("2026-12-18T21:50:00.000Z");
     mockUpdateUserEmailVerified.mockResolvedValue(undefined);
     mockClearVerificationToken.mockResolvedValue(undefined);
     mockSendAccountVerifiedEmail.mockResolvedValue(undefined);
+    mockSetVerifiedEmailNotifiedAt.mockResolvedValue(notifiedAt);
 
     const response = await POST(makeRequest(TARGET_ID, { notifyUser: true }), {
       params: { id: TARGET_ID },
@@ -166,9 +171,11 @@ describe("POST /api/admin/users/[id]/verify", () => {
       "member@example.com",
       "Member",
     );
+    expect(mockSetVerifiedEmailNotifiedAt).toHaveBeenCalledWith(TARGET_ID);
 
     const body = await response.json();
     expect(body.notified).toBe(true);
+    expect(body.verifiedEmailNotifiedAt).toBe(notifiedAt.toISOString());
     expect(body.notificationError).toBeUndefined();
   });
 

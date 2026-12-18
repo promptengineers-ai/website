@@ -14,6 +14,8 @@ export interface AdminUserSummary {
   emailVerified: boolean;
   isAdmin: boolean;
   createdAt: Date;
+  verifiedEmailNotifiedAt: Date | null;
+  profileReminderSentAt: Date | null;
 }
 
 export async function listUsersForAdmin(
@@ -31,6 +33,8 @@ export async function listUsersForAdmin(
         emailVerified: 1,
         isAdmin: 1,
         createdAt: 1,
+        verifiedEmailNotifiedAt: 1,
+        profileReminderSentAt: 1,
       },
     })
     .sort({ createdAt: -1 })
@@ -43,7 +47,35 @@ export async function listUsersForAdmin(
     emailVerified: Boolean(doc.emailVerified),
     isAdmin: Boolean(doc.isAdmin),
     createdAt: new Date(doc.createdAt),
+    verifiedEmailNotifiedAt: doc.verifiedEmailNotifiedAt
+      ? new Date(doc.verifiedEmailNotifiedAt)
+      : null,
+    profileReminderSentAt: doc.profileReminderSentAt
+      ? new Date(doc.profileReminderSentAt)
+      : null,
   }));
+}
+
+export async function setVerifiedEmailNotifiedAt(id: string): Promise<Date> {
+  const db = await getDb();
+  const collection = db.collection(USERS_COLLECTION);
+  const now = new Date();
+  await collection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { verifiedEmailNotifiedAt: now, updatedAt: now } },
+  );
+  return now;
+}
+
+export async function setProfileReminderSentAt(id: string): Promise<Date> {
+  const db = await getDb();
+  const collection = db.collection(USERS_COLLECTION);
+  const now = new Date();
+  await collection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { profileReminderSentAt: now, updatedAt: now } },
+  );
+  return now;
 }
 
 export async function createUserIndexes() {

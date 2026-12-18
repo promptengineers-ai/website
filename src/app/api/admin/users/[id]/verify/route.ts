@@ -5,6 +5,7 @@ import { sendAccountVerifiedEmail } from "@/lib/email";
 import {
   clearVerificationToken,
   getUserById,
+  setVerifiedEmailNotifiedAt,
   updateUserEmailVerified,
 } from "@/lib/models/User";
 
@@ -51,12 +52,15 @@ export async function POST(
     await clearVerificationToken(id);
 
     let notified = false;
+    let verifiedEmailNotifiedAt: string | null = null;
     let notificationError: string | undefined;
 
     if (notifyUser) {
       try {
         await sendAccountVerifiedEmail(target.email, target.name);
+        const notifiedAt = await setVerifiedEmailNotifiedAt(id);
         notified = true;
+        verifiedEmailNotifiedAt = notifiedAt.toISOString();
       } catch (emailError) {
         console.error(
           "Failed to send account verified notification email:",
@@ -71,6 +75,7 @@ export async function POST(
       {
         message: "User email verified",
         notified,
+        verifiedEmailNotifiedAt,
         ...(notificationError ? { notificationError } : {}),
         user: {
           id: target._id,
