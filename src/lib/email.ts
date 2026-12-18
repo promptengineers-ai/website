@@ -102,6 +102,34 @@ export async function sendAccountVerifiedEmail(
   }
 }
 
+export async function sendProfileReminderEmail(
+  to: string,
+  name: string,
+): Promise<void> {
+  const appUrl = getAppUrl();
+  const editProfileUrl = `${appUrl}/profile/edit`;
+
+  const { error } = await getResend().emails.send({
+    from: formatFromAddress(),
+    to,
+    subject: "Complete your profile - Prompt Engineers AI",
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+        <h2 style="color: #111;">Complete your profile, ${name}!</h2>
+        <p style="color: #333; line-height: 1.6;">Your Prompt Engineers AI profile is still empty. Add your background, chapters, and links so fellow members and admins can get to know you:</p>
+        <a href="${editProfileUrl}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; margin: 16px 0;">Update Your Profile</a>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+        <p style="color: #999; font-size: 12px;">If the button doesn't work, copy and paste this URL into your browser:<br/>${editProfileUrl}</p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error("Resend error:", error);
+    throw new Error(`Failed to send profile reminder email: ${error.message}`);
+  }
+}
+
 export async function sendPasswordResetEmail(
   to: string,
   token: string,
