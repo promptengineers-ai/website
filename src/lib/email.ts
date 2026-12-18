@@ -26,12 +26,11 @@ export async function sendVerificationEmail(
   token: string,
   name: string,
 ): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+  const appUrl = getAppUrl();
   const verifyUrl = `${appUrl}/verify-email?token=${token}`;
 
   const { error } = await getResend().emails.send({
-    from: `Prompt Engineers AI <${fromEmail}>`,
+    from: formatFromAddress(),
     to,
     subject: "Verify your email - Prompt Engineers AI",
     html: `
@@ -64,17 +63,55 @@ export function generatePasswordResetToken(): {
   return { token, expiry };
 }
 
+function formatFromAddress(): string {
+  const raw = (process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev").trim();
+  return raw.includes("<") ? raw : `Prompt Engineers AI <${raw}>`;
+}
+
+function getAppUrl(): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+export async function sendAccountVerifiedEmail(
+  to: string,
+  name: string,
+): Promise<void> {
+  const appUrl = getAppUrl();
+  const loginUrl = `${appUrl}/login`;
+
+  const { error } = await getResend().emails.send({
+    from: formatFromAddress(),
+    to,
+    subject: "Your email has been verified - Prompt Engineers AI",
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+        <h2 style="color: #111;">You're all set, ${name}!</h2>
+        <p style="color: #333; line-height: 1.6;">An administrator has verified your email address on Prompt Engineers AI. You can now sign in to your account:</p>
+        <a href="${loginUrl}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600; margin: 16px 0;">Sign In</a>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+        <p style="color: #999; font-size: 12px;">If the button doesn't work, copy and paste this URL into your browser:<br/>${loginUrl}</p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error("Resend error:", error);
+    throw new Error(`Failed to send account verified email: ${error.message}`);
+  }
+}
+
 export async function sendPasswordResetEmail(
   to: string,
   token: string,
   name: string,
 ): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+  const appUrl = getAppUrl();
   const resetUrl = `${appUrl}/reset-password?token=${token}`;
 
   const { error } = await getResend().emails.send({
-    from: `Prompt Engineers AI <${fromEmail}>`,
+    from: formatFromAddress(),
     to,
     subject: "Reset your password - Prompt Engineers AI",
     html: `

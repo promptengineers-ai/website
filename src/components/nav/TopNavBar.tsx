@@ -170,6 +170,15 @@ const TopNavbar = () => {
                         >
                           Hackathon
                         </Link>
+                        {user.isAdmin && (
+                          <Link
+                            href="/admin"
+                            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            onClick={() => setShowUserMenu(false)}
+                          >
+                            Admin
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={handleSignOut}
@@ -268,6 +277,15 @@ const TopNavbar = () => {
                   >
                     Hackathon
                   </Link>
+                  {user.isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={closeDrawer}
+                      className="rounded-xl px-4 py-3 text-base font-medium text-gray-200 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+                    >
+                      Admin
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={handleSignOut}
