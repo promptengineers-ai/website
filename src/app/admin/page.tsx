@@ -25,10 +25,34 @@ interface AdminUser {
   emailVerified: boolean;
   isAdmin: boolean;
   createdAt: string;
+  verifiedEmailNotifiedAt?: string | null;
+  profileReminderSentAt?: string | null;
   profile?: AdminUserProfileSummary | null;
 }
 
 type UserFilter = "unverified" | "all";
+type PendingAction =
+  | { kind: "verify"; user: AdminUser }
+  | { kind: "notify"; user: AdminUser }
+  | { kind: "remind-profile"; user: AdminUser };
+
+const NOTIFY_STORAGE_KEY = "pe-admin:notify-user-on-verify";
+
+function readStoredNotifyPreference(): boolean {
+  try {
+    return window.localStorage.getItem(NOTIFY_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredNotifyPreference(value: boolean): void {
+  try {
+    window.localStorage.setItem(NOTIFY_STORAGE_KEY, value ? "true" : "false");
+  } catch {
+    return;
+  }
+}
 
 function formatJoinedDate(iso: string): string {
   const date = new Date(iso);
@@ -53,8 +77,19 @@ export default function AdminDashboardPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [notifyUser, setNotifyUser] = useState(false);
-  const [pendingUser, setPendingUser] = useState<AdminUser | null>(null);
-  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(
+    null,
+  );
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNotifyUser(readStoredNotifyPreference());
+  }, []);
+
+  const handleToggleNotifyUser = (checked: boolean) => {
+    setNotifyUser(checked);
+    writeStoredNotifyPreference(checked);
+  };
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -141,50 +176,110 @@ export default function AdminDashboardPage() {
     [users],
   );
 
-  const handleConfirmVerify = async () => {
-    if (!pendingUser) return;
-    const target = pendingUser;
-    const shouldNotify = notifyUser;
-    setPendingUser(null);
-    setVerifyingId(target.id);
+  const handleConfirmAction = async () => {
+    if (!pendingAction) return;
+    const action = pendingAction;
+    const target = action.user;
+    setPendingAction(null);
+    setBusyUserId(target.id);
+
     try {
-      const response = await fetch(`/api/admin/users/${target.id}/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notifyUser: shouldNotify }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || "Failed to verify user email");
-      }
-      if (shouldNotify) {
-        if (body.notified) {
-          toast(
-            `Verified ${target.email} and sent notification email`,
-            "success",
-          );
-        } else {
-          toast(
-            `Verified ${target.email} (notification email could not be sent)`,
-            "info",
-          );
+      if (action.kind === "verify") {
+        const shouldNotify = notifyUser;
+        const response = await fetch(`/api/admin/users/${target.id}/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notifyUser: shouldNotify }),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body.error || "Failed to verify user email");
         }
+        if (shouldNotify) {
+          if (body.notified) {
+            toast(
+              `Verified ${target.email} and sent notification email`,
+              "success",
+            );
+          } else {
+            toast(
+              `Verified ${target.email} (notification email could not be sent)`,
+              "info",
+            );
+          }
+        } else {
+          toast(`Verified ${target.email}`, "success");
+        }
+        setUsers((prev) =>
+          filter === "unverified"
+            ? prev.filter((item) => item.id !== target.id)
+            : prev.map((item) =>
+                item.id === target.id
+                  ? {
+                      ...item,
+                      emailVerified: true,
+                      verifiedEmailNotifiedAt:
+                        body.verifiedEmailNotifiedAt ??
+                        item.verifiedEmailNotifiedAt ??
+                        null,
+                    }
+                  : item,
+              ),
+        );
+      } else if (action.kind === "notify") {
+        const response = await fetch(
+          `/api/admin/users/${target.id}/notify-verified`,
+          { method: "POST" },
+        );
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body.error || "Failed to send verified email");
+        }
+        toast(`Sent verified email to ${target.email}`, "success");
+        setUsers((prev) =>
+          prev.map((item) =>
+            item.id === target.id
+              ? {
+                  ...item,
+                  verifiedEmailNotifiedAt:
+                    body.verifiedEmailNotifiedAt ?? new Date().toISOString(),
+                }
+              : item,
+          ),
+        );
       } else {
-        toast(`Verified ${target.email}`, "success");
+        const response = await fetch(
+          `/api/admin/users/${target.id}/remind-profile`,
+          { method: "POST" },
+        );
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body.error || "Failed to send profile reminder");
+        }
+        toast(`Sent profile update request to ${target.email}`, "success");
+        setUsers((prev) =>
+          prev.map((item) =>
+            item.id === target.id
+              ? {
+                  ...item,
+                  profileReminderSentAt:
+                    body.profileReminderSentAt ?? new Date().toISOString(),
+                }
+              : item,
+          ),
+        );
       }
-      setUsers((prev) =>
-        filter === "unverified"
-          ? prev.filter((item) => item.id !== target.id)
-          : prev.map((item) =>
-              item.id === target.id ? { ...item, emailVerified: true } : item,
-            ),
-      );
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to verify user email";
+      const fallback =
+        action.kind === "verify"
+          ? "Failed to verify user email"
+          : action.kind === "notify"
+            ? "Failed to send verified email"
+            : "Failed to send profile reminder";
+      const message = error instanceof Error ? error.message : fallback;
       toast(message, "error");
     } finally {
-      setVerifyingId(null);
+      setBusyUserId(null);
     }
   };
 
@@ -258,7 +353,9 @@ export default function AdminDashboardPage() {
               <input
                 type="checkbox"
                 checked={notifyUser}
-                onChange={(event) => setNotifyUser(event.target.checked)}
+                onChange={(event) =>
+                  handleToggleNotifyUser(event.target.checked)
+                }
                 className="h-4 w-4 rounded border-gray-600 bg-gray-800 text-blue-600 focus:ring-blue-500"
               />
               <span>Notify user by email</span>
@@ -321,26 +418,35 @@ export default function AdminDashboardPage() {
                       <td className="px-4 py-3 text-gray-300">{item.email}</td>
                       <td className="px-4 py-3">
                         {item.profile ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
-                                item.profile.hasProfileDetails
-                                  ? "border-blue-800 bg-blue-950/60 text-blue-300"
-                                  : "border-gray-700 bg-gray-900 text-gray-400"
-                              }`}
-                            >
-                              {item.profile.hasProfileDetails
-                                ? "Filled"
-                                : "Empty"}
-                            </span>
-                            <Link
-                              href={`/members/${item.id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs font-medium text-blue-400 underline hover:text-blue-300"
-                            >
-                              View Profile
-                            </Link>
+                          <div className="flex flex-col items-start gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                  item.profile.hasProfileDetails
+                                    ? "border-blue-800 bg-blue-950/60 text-blue-300"
+                                    : "border-gray-700 bg-gray-900 text-gray-400"
+                                }`}
+                              >
+                                {item.profile.hasProfileDetails
+                                  ? "Filled"
+                                  : "Empty"}
+                              </span>
+                              <Link
+                                href={`/members/${item.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-medium text-blue-400 underline hover:text-blue-300"
+                              >
+                                View Profile
+                              </Link>
+                            </div>
+                            {!item.profile.hasProfileDetails &&
+                              item.profileReminderSentAt && (
+                                <span className="text-[11px] text-gray-400">
+                                  Reminded{" "}
+                                  {formatJoinedDate(item.profileReminderSentAt)}
+                                </span>
+                              )}
                           </div>
                         ) : (
                           <span className="text-xs text-gray-500">None</span>
@@ -348,9 +454,16 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="px-4 py-3">
                         {item.emailVerified ? (
-                          <span className="inline-flex rounded-full border border-green-800 bg-green-950/60 px-2.5 py-0.5 text-xs font-medium text-green-300">
-                            Verified
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span className="inline-flex rounded-full border border-green-800 bg-green-950/60 px-2.5 py-0.5 text-xs font-medium text-green-300">
+                              Verified
+                            </span>
+                            <span className="text-[11px] text-gray-400">
+                              {item.verifiedEmailNotifiedAt
+                                ? `Notified ${formatJoinedDate(item.verifiedEmailNotifiedAt)}`
+                                : "Not notified"}
+                            </span>
+                          </div>
                         ) : (
                           <span className="inline-flex rounded-full border border-yellow-800 bg-yellow-950/60 px-2.5 py-0.5 text-xs font-medium text-yellow-300">
                             Unverified
@@ -361,20 +474,57 @@ export default function AdminDashboardPage() {
                         {formatJoinedDate(item.createdAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {item.emailVerified ? (
-                          <span className="text-xs text-gray-500">—</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setPendingUser(item)}
-                            disabled={verifyingId === item.id}
-                            className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
-                          >
-                            {verifyingId === item.id
-                              ? "Verifying..."
-                              : "Verify Email"}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {(!item.profile ||
+                            !item.profile.hasProfileDetails) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingAction({
+                                  kind: "remind-profile",
+                                  user: item,
+                                })
+                              }
+                              disabled={busyUserId === item.id}
+                              className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:bg-gray-800 disabled:opacity-50"
+                            >
+                              {busyUserId === item.id
+                                ? "Sending..."
+                                : item.profileReminderSentAt
+                                  ? "Resend Profile Reminder"
+                                  : "Request Profile Update"}
+                            </button>
+                          )}
+                          {item.emailVerified ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingAction({ kind: "notify", user: item })
+                              }
+                              disabled={busyUserId === item.id}
+                              className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:bg-gray-800 disabled:opacity-50"
+                            >
+                              {busyUserId === item.id
+                                ? "Sending..."
+                                : item.verifiedEmailNotifiedAt
+                                  ? "Resend Verified Email"
+                                  : "Send Verified Email"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingAction({ kind: "verify", user: item })
+                              }
+                              disabled={busyUserId === item.id}
+                              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              {busyUserId === item.id
+                                ? "Verifying..."
+                                : "Verify Email"}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -386,17 +536,27 @@ export default function AdminDashboardPage() {
       </main>
 
       <ConfirmDialog
-        open={pendingUser !== null}
-        title="Verify user email"
+        open={pendingAction !== null}
+        title={
+          pendingAction?.kind === "notify"
+            ? "Send verified email"
+            : pendingAction?.kind === "remind-profile"
+              ? "Request profile update"
+              : "Verify user email"
+        }
         message={
-          pendingUser
-            ? notifyUser
-              ? `Mark ${pendingUser.name} (${pendingUser.email}) as email verified and send them a confirmation email?`
-              : `Mark ${pendingUser.name} (${pendingUser.email}) as email verified so they can sign in immediately?`
+          pendingAction
+            ? pendingAction.kind === "notify"
+              ? `Send an account-verified notification email to ${pendingAction.user.name} (${pendingAction.user.email})?`
+              : pendingAction.kind === "remind-profile"
+                ? `Send an email to ${pendingAction.user.name} (${pendingAction.user.email}) asking them to complete their profile?`
+                : notifyUser
+                  ? `Mark ${pendingAction.user.name} (${pendingAction.user.email}) as email verified and send them a confirmation email?`
+                  : `Mark ${pendingAction.user.name} (${pendingAction.user.email}) as email verified so they can sign in immediately?`
             : ""
         }
-        onConfirm={() => void handleConfirmVerify()}
-        onCancel={() => setPendingUser(null)}
+        onConfirm={() => void handleConfirmAction()}
+        onCancel={() => setPendingAction(null)}
       />
     </div>
   );
