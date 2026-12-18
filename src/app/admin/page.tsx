@@ -1,12 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import TopNavBar from "@/components/nav/TopNavBar";
 import Loading from "@/components/loaders/Loading";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
+
+interface AdminUserProfileSummary {
+  isPublic: boolean;
+  seeking: string;
+  chapters: string[];
+  linksCount: number;
+  hasBackground: boolean;
+  hasProfileDetails: boolean;
+}
 
 interface AdminUser {
   id: string;
@@ -15,6 +25,7 @@ interface AdminUser {
   emailVerified: boolean;
   isAdmin: boolean;
   createdAt: string;
+  profile?: AdminUserProfileSummary | null;
 }
 
 type UserFilter = "unverified" | "all";
@@ -292,6 +303,7 @@ export default function AdminDashboardPage() {
                   <tr>
                     <th className="px-4 py-3 font-medium">Name</th>
                     <th className="px-4 py-3 font-medium">Email</th>
+                    <th className="px-4 py-3 font-medium">Profile</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium">Joined</th>
                     <th className="px-4 py-3 text-right font-medium">Action</th>
@@ -307,6 +319,33 @@ export default function AdminDashboardPage() {
                         {item.name}
                       </td>
                       <td className="px-4 py-3 text-gray-300">{item.email}</td>
+                      <td className="px-4 py-3">
+                        {item.profile ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                item.profile.hasProfileDetails
+                                  ? "border-blue-800 bg-blue-950/60 text-blue-300"
+                                  : "border-gray-700 bg-gray-900 text-gray-400"
+                              }`}
+                            >
+                              {item.profile.hasProfileDetails
+                                ? "Filled"
+                                : "Empty"}
+                            </span>
+                            <Link
+                              href={`/members/${item.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-medium text-blue-400 underline hover:text-blue-300"
+                            >
+                              View Profile
+                            </Link>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-500">None</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         {item.emailVerified ? (
                           <span className="inline-flex rounded-full border border-green-800 bg-green-950/60 px-2.5 py-0.5 text-xs font-medium text-green-300">

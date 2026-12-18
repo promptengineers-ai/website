@@ -16,6 +16,7 @@ type AuthUser = {
   email: string;
   name?: string;
   isAdmin?: boolean;
+  emailVerified?: boolean;
 };
 
 type RegisterResult = { requiresVerification: true } | AuthUser;
@@ -95,12 +96,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const data = await handleJsonResponse(response, "Registration failed");
 
+    if (data.user) {
+      setUser(data.user);
+      setStatus("authenticated");
+    }
+
     if (data.requiresVerification) {
       return { requiresVerification: true };
     }
 
-    setUser(data.user);
-    setStatus("authenticated");
     return data.user as AuthUser;
   };
 

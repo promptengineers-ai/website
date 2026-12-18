@@ -34,18 +34,25 @@ export default async function MemberProfilePage({
   }
 
   const profile = await getProfileByUserId(userId);
-
-  if (!profile || !profile.isPublic) {
+  if (!profile) {
     notFound();
   }
 
   const user = await getUserById(userId);
-
   if (!user) {
     notFound();
   }
 
   const viewerId = getAuthFromCookies()?.user?.id;
+  const isPublicAndVerified = profile.isPublic && user.emailVerified;
+  if (!isPublicAndVerified) {
+    const isOwner = viewerId === userId;
+    const viewer = !isOwner && viewerId ? await getUserById(viewerId) : null;
+    const isAdminViewer = Boolean(viewer?.isAdmin);
+    if (!isOwner && !isAdminViewer) {
+      notFound();
+    }
+  }
   const canSeeEmail = Boolean(viewerId);
   const canDownloadResume =
     Boolean(profile.resumeId) &&

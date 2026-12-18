@@ -20,12 +20,12 @@ export async function GET() {
     return response;
   }
 
-  // Include isAdmin flag
   const dbUser = await getUserById(auth.user.id);
   const userWithAdmin = {
     ...auth.user,
     name: dbUser?.name || auth.user.name,
     isAdmin: dbUser?.isAdmin || false,
+    emailVerified: dbUser?.emailVerified || false,
   };
 
   const response = NextResponse.json({ user: userWithAdmin }, { status: 200 });

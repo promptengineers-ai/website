@@ -39,6 +39,7 @@ export async function GET(request: Request) {
     });
 
     pipeline.push({ $unwind: "$user" });
+    pipeline.push({ $match: { "user.emailVerified": true } });
 
     // Project necessary fields
     pipeline.push({
