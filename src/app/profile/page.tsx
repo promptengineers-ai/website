@@ -25,6 +25,63 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import { SURVEY_URL } from "@/config/survey";
 
+function PendingVerificationBanner({ email }: { email: string }) {
+  const [resendState, setResendState] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
+
+  const handleResend = async () => {
+    if (resendState === "sending") return;
+    setResendState("sending");
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      setResendState(response.ok ? "sent" : "error");
+    } catch {
+      setResendState("error");
+    }
+  };
+
+  return (
+    <div
+      role="status"
+      className="rounded-lg border border-yellow-700/70 bg-yellow-950/50 px-5 py-4 text-sm text-yellow-100"
+    >
+      <p className="font-semibold text-yellow-200">
+        Pending email verification / admin approval
+      </p>
+      <p className="mt-1 text-yellow-100/90">
+        You can complete and edit your profile now to help admins review your
+        account. Your profile will not appear in the public member directory
+        until approved.
+      </p>
+      <div className="mt-2">
+        {resendState === "sent" ? (
+          <span className="text-xs font-medium text-green-300">
+            Verification email sent! Check your inbox.
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void handleResend()}
+            disabled={resendState === "sending"}
+            className="text-xs font-medium text-yellow-300 underline hover:text-yellow-200 disabled:opacity-50"
+          >
+            {resendState === "sending"
+              ? "Sending..."
+              : resendState === "error"
+                ? "Could not resend — try again"
+                : "Resend verification email"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CommunitySurveyCard() {
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-900 p-6 shadow-lg">
@@ -200,6 +257,10 @@ export default function ProfilePage() {
             </Link>
           </div>
 
+          {user?.emailVerified === false && user.email && (
+            <PendingVerificationBanner email={user.email} />
+          )}
+
           <div className="border border-gray-800 bg-gray-900 shadow sm:rounded-lg">
             <div className="px-4 py-5 sm:p-6">
               <h3 className="text-lg font-medium leading-6 text-white">
@@ -243,6 +304,10 @@ export default function ProfilePage() {
             Back to Home
           </Link>
         </div>
+
+        {user?.emailVerified === false && user.email && (
+          <PendingVerificationBanner email={user.email} />
+        )}
 
         {/* Header Card */}
         <div className="overflow-hidden rounded-lg bg-gradient-to-br from-blue-600 to-blue-800 shadow-xl">

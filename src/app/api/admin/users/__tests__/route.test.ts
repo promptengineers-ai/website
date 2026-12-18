@@ -9,12 +9,18 @@ vi.mock("@/lib/models/User", () => ({
   listUsersForAdmin: vi.fn(),
 }));
 
+vi.mock("@/lib/models/Profile", () => ({
+  getProfilesByUserIds: vi.fn(),
+}));
+
 import { GET } from "../route";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { listUsersForAdmin } from "@/lib/models/User";
+import { getProfilesByUserIds } from "@/lib/models/Profile";
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockListUsersForAdmin = vi.mocked(listUsersForAdmin);
+const mockGetProfilesByUserIds = vi.mocked(getProfilesByUserIds);
 
 function makeRequest(query = "") {
   return new NextRequest(`http://localhost/api/admin/users${query}`, {
@@ -66,6 +72,26 @@ describe("GET /api/admin/users", () => {
       },
     ];
     mockListUsersForAdmin.mockResolvedValue(users);
+    mockGetProfilesByUserIds.mockResolvedValue(
+      new Map([
+        [
+          "user-1",
+          {
+            _id: "profile-1",
+            userId: "user-1",
+            links: { github: "https://github.com/ada" },
+            background: "<p>AI Engineer</p>",
+            seeking: "networking",
+            chapters: ["plano"],
+            isPublic: true,
+            avatarUrl: "",
+            badges: [],
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ],
+      ]),
+    );
 
     const response = await GET(makeRequest());
     expect(response.status).toBe(200);
@@ -76,6 +102,14 @@ describe("GET /api/admin/users", () => {
     expect(body.users).toHaveLength(1);
     expect(body.users[0].email).toBe("ada@example.com");
     expect(body.users[0].emailVerified).toBe(false);
+    expect(body.users[0].profile).toEqual({
+      isPublic: true,
+      seeking: "networking",
+      chapters: ["plano"],
+      linksCount: 1,
+      hasBackground: true,
+      hasProfileDetails: true,
+    });
   });
 
   it("supports filter=all", async () => {
@@ -85,6 +119,7 @@ describe("GET /api/admin/users", () => {
       user: { _id: "admin-1", isAdmin: true } as never,
     });
     mockListUsersForAdmin.mockResolvedValue([]);
+    mockGetProfilesByUserIds.mockResolvedValue(new Map());
 
     const response = await GET(makeRequest("?filter=all"));
     expect(response.status).toBe(200);
