@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { chapterLabel } from "@/config/chapters";
+import { formatBioPreview } from "./MemberCard";
 
 const STRIP_SIZE = 8;
 
@@ -102,9 +103,9 @@ export default function MemberStrip() {
                     {member.chapters.map(chapterLabel).join(" · ")}
                   </p>
                 )}
-                {member.background && (
+                {member.background && formatBioPreview(member.background) && (
                   <p className="line-clamp-2 text-sm text-gray-300">
-                    {member.background}
+                    {formatBioPreview(member.background)}
                   </p>
                 )}
               </Link>
