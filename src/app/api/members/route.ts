@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     const chapter = searchParams.get("chapter");
     const name = searchParams.get("name");
     const random = searchParams.get("random") === "true";
+    const hasAvatar = searchParams.get("hasAvatar") === "true";
 
     const db = await getDb();
     const collection = db.collection(PROFILES_COLLECTION);
@@ -24,6 +25,10 @@ export async function GET(request: Request) {
 
     if (chapter && isChapterSlug(chapter)) {
       query.chapters = chapter;
+    }
+
+    if (hasAvatar) {
+      query.avatarUrl = { $type: "string", $regex: /\S/ };
     }
 
     const pipeline: Record<string, unknown>[] = [{ $match: query }];
