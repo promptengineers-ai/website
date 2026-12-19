@@ -5,6 +5,7 @@ import {
   updateProfile,
 } from "@/lib/models/Profile";
 import { validateUrl } from "@/lib/auth";
+import { validateRequiredSocialLinks } from "@/lib/social-links";
 import {
   clearAuthCookie,
   getAuthFromCookies,
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
         "linkedin",
         "github",
         "twitter",
+        "instagram",
         "portfolio",
         "meetup",
         "other",
@@ -155,6 +157,13 @@ export async function POST(request: Request) {
 
     // Check if profile exists
     const existingProfile = await getProfileByUserId(auth.user.id);
+
+    const socialLinkError = validateRequiredSocialLinks(links, {
+      requireAtLeastOne: !existingProfile,
+    });
+    if (socialLinkError) {
+      return NextResponse.json({ error: socialLinkError }, { status: 400 });
+    }
 
     let profile;
     if (existingProfile) {

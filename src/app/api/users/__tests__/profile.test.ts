@@ -144,7 +144,12 @@ describe("POST /api/users/profile — chapters (#30)", () => {
       makeProfile({ chapters: ["plano"] }) as never,
     );
 
-    const res = await POST(makeRequest({ chapters: ["plano"] }));
+    const res = await POST(
+      makeRequest({
+        chapters: ["plano"],
+        links: { linkedin: "https://www.linkedin.com/in/test-user" },
+      }),
+    );
 
     expect(res.status).toBe(200);
     expect(mockCreateProfile).toHaveBeenCalledWith(
@@ -155,7 +160,12 @@ describe("POST /api/users/profile — chapters (#30)", () => {
   it("returns 401 for an unauthenticated caller", async () => {
     mockGetAuth.mockReturnValue(null as never);
 
-    const res = await POST(makeRequest({ chapters: ["plano"] }));
+    const res = await POST(
+      makeRequest({
+        chapters: ["plano"],
+        links: { linkedin: "https://www.linkedin.com/in/test-user" },
+      }),
+    );
 
     expect(res.status).toBe(401);
   });

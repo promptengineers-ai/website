@@ -6,6 +6,7 @@ import {
   FaLinkedin,
   FaGithub,
   FaTwitter,
+  FaInstagram,
   FaGlobe,
   FaLink,
   FaFileAlt,
@@ -67,6 +68,8 @@ export default async function MemberProfilePage({
         return <FaGithub className="h-5 w-5" />;
       case "twitter":
         return <FaTwitter className="h-5 w-5" />;
+      case "instagram":
+        return <FaInstagram className="h-5 w-5" />;
       case "portfolio":
         return <FaGlobe className="h-5 w-5" />;
       case "meetup":
@@ -255,7 +258,22 @@ export default async function MemberProfilePage({
                   {getSocialIcon("twitter")}
                 </div>
                 <span className="text-gray-300 group-hover:text-white">
-                  Twitter
+                  X (Twitter)
+                </span>
+              </a>
+            )}
+            {profile.links.instagram && (
+              <a
+                href={profile.links.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 transition-all hover:border-blue-500 hover:bg-gray-700"
+              >
+                <div className="text-blue-400 group-hover:text-blue-300">
+                  {getSocialIcon("instagram")}
+                </div>
+                <span className="text-gray-300 group-hover:text-white">
+                  Instagram
                 </span>
               </a>
             )}
