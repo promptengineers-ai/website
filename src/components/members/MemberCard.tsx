@@ -21,6 +21,41 @@ type MemberCardProps = {
   };
 };
 
+const HTML_ENTITIES: Record<string, string> = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&#x27;": "'",
+  "&apos;": "'",
+  "&rsquo;": "’",
+  "&lsquo;": "‘",
+  "&rdquo;": "”",
+  "&ldquo;": "“",
+  "&mdash;": "—",
+  "&ndash;": "–",
+};
+
+export function formatBioPreview(html: string, maxLength = 150): string {
+  const withSpaces = html
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|div|li|h[1-6]|blockquote)>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&[a-z0-9#]+;/gi, (entity) => {
+      const lower = entity.toLowerCase();
+      return HTML_ENTITIES[lower] ?? entity;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (withSpaces.length <= maxLength) {
+    return withSpaces;
+  }
+  return `${withSpaces.substring(0, maxLength).trimEnd()}...`;
+}
+
 export default function MemberCard({ member }: MemberCardProps) {
   const getSeekingIcon = (seeking: string) => {
     switch (seeking) {
@@ -110,12 +145,10 @@ export default function MemberCard({ member }: MemberCardProps) {
             ))}
           </div>
 
-          {member.background && (
-            <div className="mt-4 line-clamp-3 text-sm text-gray-400">
-              {/* Strip HTML tags for preview */}
-              {member.background.replace(/<[^>]*>/g, "").substring(0, 150)}
-              {member.background.length > 150 && "..."}
-            </div>
+          {member.background && formatBioPreview(member.background) && (
+            <p className="mt-4 line-clamp-3 text-sm text-gray-400">
+              {formatBioPreview(member.background)}
+            </p>
           )}
         </div>
       </div>
