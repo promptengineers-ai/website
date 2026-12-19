@@ -25,11 +25,15 @@ export default function MemberStrip() {
     const load = async () => {
       try {
         const response = await fetch(
-          `/api/members?random=true&limit=${STRIP_SIZE}`,
+          `/api/members?random=true&hasAvatar=true&limit=${STRIP_SIZE}`,
         );
         if (!response.ok) throw new Error("Failed to fetch members");
         const data = (await response.json()) as { members?: StripMember[] };
-        if (!cancelled) setMembers(data.members ?? []);
+        const withAvatars = (data.members ?? []).filter(
+          (m) =>
+            typeof m.avatarUrl === "string" && m.avatarUrl.trim().length > 0,
+        );
+        if (!cancelled) setMembers(withAvatars);
       } catch (error) {
         console.error("Error loading member strip:", error);
         if (!cancelled) setMembers([]);
