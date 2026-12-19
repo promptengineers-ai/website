@@ -67,11 +67,77 @@ describe("ProfileForm visibility choices", () => {
     expect(resumeCheckbox()).toBeChecked();
     expect(directoryCheckbox()).not.toBeChecked();
 
+    await user.type(
+      screen.getByLabelText(/linkedin/i),
+      "https://www.linkedin.com/in/ada",
+    );
+
     await user.click(screen.getByRole("button", { name: /save profile/i }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         isPublic: false,
         resumeVisibleToMembers: true,
+      }),
+    );
+  });
+});
+
+describe("ProfileForm required social link on creation", () => {
+  it("blocks creation when no LinkedIn, X, or Instagram link is provided", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProfileForm userName="Ada" onSubmit={onSubmit} />);
+
+    await user.type(
+      screen.getByLabelText(/github/i),
+      "https://github.com/ada",
+    );
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        /please add at least one social media link \(linkedin, x, or instagram\)/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("allows creation with an Instagram link", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProfileForm userName="Ada" onSubmit={onSubmit} />);
+
+    await user.type(
+      screen.getByLabelText(/instagram/i),
+      "https://www.instagram.com/ada",
+    );
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        links: expect.objectContaining({
+          instagram: "https://www.instagram.com/ada",
+        }),
+      }),
+    );
+  });
+
+  it("allows creation with an x.com link", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProfileForm userName="Ada" onSubmit={onSubmit} />);
+
+    await user.type(
+      screen.getByLabelText(/x \(twitter\)/i),
+      "https://x.com/ada",
+    );
+    await user.click(screen.getByRole("button", { name: /save profile/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        links: expect.objectContaining({
+          twitter: "https://x.com/ada",
+        }),
       }),
     );
   });

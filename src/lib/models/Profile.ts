@@ -18,6 +18,7 @@ export async function createProfile(data: {
     linkedin?: string;
     github?: string;
     twitter?: string;
+    instagram?: string;
     portfolio?: string;
     meetup?: string;
     other?: string;
@@ -162,6 +163,7 @@ export async function updateProfile(
       linkedin?: string;
       github?: string;
       twitter?: string;
+      instagram?: string;
       portfolio?: string;
       meetup?: string;
       other?: string;
