@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import type { UserProfile } from "@/types";
 import { CHAPTERS } from "@/config/chapters";
+import { validateRequiredSocialLinks } from "@/lib/social-links";
 import RichTextEditor from "./RichTextEditor";
 import AvatarUpload from "./AvatarUpload";
 
@@ -15,6 +16,7 @@ type ProfileFormProps = {
       linkedin?: string;
       github?: string;
       twitter?: string;
+      instagram?: string;
       portfolio?: string;
       meetup?: string;
       other?: string;
@@ -37,6 +39,7 @@ export default function ProfileForm({
   const [linkedin, setLinkedin] = useState(profile?.links?.linkedin || "");
   const [github, setGithub] = useState(profile?.links?.github || "");
   const [twitter, setTwitter] = useState(profile?.links?.twitter || "");
+  const [instagram, setInstagram] = useState(profile?.links?.instagram || "");
   const [portfolio, setPortfolio] = useState(profile?.links?.portfolio || "");
   const [meetup, setMeetup] = useState(profile?.links?.meetup || "");
   const [other, setOther] = useState(profile?.links?.other || "");
@@ -76,19 +79,31 @@ export default function ProfileForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+
+    const links = {
+      linkedin: linkedin.trim() || undefined,
+      github: github.trim() || undefined,
+      twitter: twitter.trim() || undefined,
+      instagram: instagram.trim() || undefined,
+      portfolio: portfolio.trim() || undefined,
+      meetup: meetup.trim() || undefined,
+      other: other.trim() || undefined,
+    };
+
+    const socialLinkError = validateRequiredSocialLinks(links, {
+      requireAtLeastOne: !profile,
+    });
+    if (socialLinkError) {
+      setError(socialLinkError);
+      return;
+    }
+
     setLoading(true);
 
     try {
       await onSubmit({
         name,
-        links: {
-          linkedin: linkedin || undefined,
-          github: github || undefined,
-          twitter: twitter || undefined,
-          portfolio: portfolio || undefined,
-          meetup: meetup || undefined,
-          other: other || undefined,
-        },
+        links,
         background,
         seeking,
         chapters,
@@ -236,7 +251,9 @@ export default function ProfileForm({
               Social Links
             </h3>
             <p className="mt-1 text-sm text-gray-400">
-              Add links to your professional profiles
+              {profile
+                ? "Add links to your professional and social profiles"
+                : "At least one link to LinkedIn, X (x.com), or Instagram is required to create your profile so admins can verify members who want to connect."}
             </p>
           </div>
           <div className="mt-5 md:col-span-2 md:mt-0">
@@ -261,6 +278,42 @@ export default function ProfileForm({
 
               <div className="col-span-6">
                 <label
+                  htmlFor="twitter"
+                  className="block text-sm font-medium text-gray-300"
+                >
+                  X (Twitter)
+                </label>
+                <input
+                  type="url"
+                  name="twitter"
+                  id="twitter"
+                  value={twitter}
+                  onChange={(e) => setTwitter(e.target.value)}
+                  className="mt-1 block w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  placeholder="https://x.com/yourusername"
+                />
+              </div>
+
+              <div className="col-span-6">
+                <label
+                  htmlFor="instagram"
+                  className="block text-sm font-medium text-gray-300"
+                >
+                  Instagram
+                </label>
+                <input
+                  type="url"
+                  name="instagram"
+                  id="instagram"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  className="mt-1 block w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  placeholder="https://www.instagram.com/yourusername"
+                />
+              </div>
+
+              <div className="col-span-6">
+                <label
                   htmlFor="github"
                   className="block text-sm font-medium text-gray-300"
                 >
@@ -274,24 +327,6 @@ export default function ProfileForm({
                   onChange={(e) => setGithub(e.target.value)}
                   className="mt-1 block w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   placeholder="https://github.com/yourusername"
-                />
-              </div>
-
-              <div className="col-span-6">
-                <label
-                  htmlFor="twitter"
-                  className="block text-sm font-medium text-gray-300"
-                >
-                  Twitter
-                </label>
-                <input
-                  type="url"
-                  name="twitter"
-                  id="twitter"
-                  value={twitter}
-                  onChange={(e) => setTwitter(e.target.value)}
-                  className="mt-1 block w-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                  placeholder="https://twitter.com/yourusername"
                 />
               </div>
 

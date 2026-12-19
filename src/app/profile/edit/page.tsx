@@ -61,6 +61,7 @@ export default function EditProfilePage() {
       linkedin?: string;
       github?: string;
       twitter?: string;
+      instagram?: string;
       portfolio?: string;
       meetup?: string;
       other?: string;
