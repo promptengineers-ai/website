@@ -112,4 +112,27 @@ describe("MemberStrip", () => {
     expect(screen.queryByText("Grace")).not.toBeInTheDocument();
     expect(screen.queryByText("Linus")).not.toBeInTheDocument();
   });
+
+  it("formats rich-text HTML bios as clean plain text", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        members: [
+          {
+            ...member("1", "Ada", ["plano"], "https://example.com/ada.png"),
+            background:
+              "<p>Ada&nbsp;builds &amp; ships.</p><p>AI agents.</p>",
+          },
+        ],
+        pagination: null,
+      }),
+    );
+
+    render(<MemberStrip />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("Ada builds & ships. AI agents."),
+      ).toBeInTheDocument(),
+    );
+  });
 });
